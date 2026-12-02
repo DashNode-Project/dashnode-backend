@@ -63,6 +63,22 @@ class NotificationService:
     ) -> int:
         unique_recipients = {r for r in recipients if r and (actor_id is None or r != actor_id)}
         if not unique_recipients:
+            if recipients:
+                logger.info(
+                    "notification_skipped_actor_only type=%s entity=%s",
+                    event.type.value,
+                    event.entity_id,
+                )
+            elif event.type in (
+                NotificationEventType.ISSUE_REPORTED,
+                NotificationEventType.FEATURE_COMPLETED,
+            ):
+                logger.warning(
+                    "notification_no_managers type=%s project=%s entity=%s",
+                    event.type.value,
+                    event.project_id,
+                    event.entity_id,
+                )
             return 0
 
         title = TITLE_BY_TYPE[event.type]
@@ -104,18 +120,6 @@ class NotificationService:
                 .on_conflict_do_nothing(index_elements=["event_key", "recipient_id"])
             )
         inserted = int(getattr(result, "rowcount", 0) or 0)
-        if recipients and not unique_recipients:
-            logger.info(
-                "notification_skipped_actor_only type=%s entity=%s",
-                event.type.value,
-                event.entity_id,
-            )
-        elif event.type == NotificationEventType.ISSUE_REPORTED and not unique_recipients:
-            logger.warning(
-                "notification_no_managers project=%s issue=%s",
-                event.project_id,
-                event.entity_id,
-            )
         return inserted
 
     def _render_message(self, event: NotificationEvent) -> str:
@@ -148,4 +152,7 @@ class NotificationService:
         if event.type == NotificationEventType.DOC_REJECTED:
             entry = ctx.get("entry", "su entrada")
             return f'Su entrada "{entry}" fue rechazada.'
+        if event.type == NotificationEventType.FEATURE_COMPLETED:
+            story = ctx.get("story", "la funcionalidad")
+            return f"“{story}” quedó terminada en {project}. Puede planear su campaña."
         return "Tiene una nueva notificación."

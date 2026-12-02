@@ -1478,3 +1478,18 @@ Mensajes literales en `app/modules/documentation/domain/messages.py`. Migracione
 | HU_DN_10_137 | Implementado | Edición con bloqueo optimista (`version`, 409 `VERSION_CONFLICT`), `original_content` inmutable, `story_draft_history`, criterios nuevos marcados `manual`, confirmación/descarte con RBAC y clonación de borradores confirmados |
 | HU_DN_10_138 | Implementado | Sugerencia de épica/sprint (excluyendo sprints `CLOSED`) y detección de duplicados por proyecto vía `pg_trgm` (≥ 0,6 alerta; ≥ 0,9 bloquea hasta override explícito) sin modificar el backlog |
 | HU_DN_10_139 | Implementado | Importación por lote (Admin/Gerente, PA-DIS-04) transaccional por historia, idempotente (`UNIQUE draft_id`), reutilizando casos de uso de backlog, numeración concurrente segura `HU_DN_{épica}_{secuencia}` y exportación Markdown de solo lectura |
+
+---
+
+## EP-18 — Asesor de marketing para campañas (MKT: HU_DN_11_140 … HU_DN_11_147)
+
+| ID | Estado | Notas |
+|---|---|---|
+| HU_DN_11_140 | Implementado | Carga de 1–3 adjuntos (PNG/JPG/WEBP ≤ 5 MB, MP4/WEBM ≤ 25 MB y ≤ 60 s, total ≤ 50 MB), firma binaria + Pillow sin EXIF + anti-polyglot + 40 MP, brief 20–2000 chars con redacción automática de PII (MKT-11), checkbox obligatorio sin datos sensibles, almacenamiento privado + URLs firmadas HMAC |
+| HU_DN_11_141 | Implementado | Listado exclusivo de funcionalidades terminadas (todas las tareas en `DONE`, ≥ 1 tarea) sin tareas/logs, vista previa exacta y confirmación de snapshot inmutable (≤ 10 historias, ≤ 12 000 chars) protegido con trigger PostgreSQL `BEFORE UPDATE` |
+| HU_DN_11_142 | Implementado | Análisis visual de imagen y video (plan 1 fps máx. 30 fotogramas) bajo esquema `mkt-asset-v1`, redacción PII en texto visible, detección de prompt injection, reutilización por SHA-256 (MKT-13) y cuota diaria por usuario (15/día) |
+| HU_DN_11_143 | Implementado | Generación bilingüe `es`/`en` (`mkt-suggestion-v1`) con mezcla de canales sumando 100%, sin montos monetarios ni fechas absolutas de calendario (MKT-10), KPIs sin metas inventadas, registro fail-closed en `ai_interactions` (`MARKETING_QUERY`) y cuota diaria (10/día) |
+| HU_DN_11_144 | Implementado | Referencias públicas opcionales (máx. 3 URLs HTTPS verificadas anti-SSRF sin descargar medios externos MKT-01) construidas solo con tipo de producto/sector y fallback no bloqueante ante indisponibilidad |
+| HU_DN_11_145 | Implementado | Validador determinista bilingüe de cumplimiento (`mkt-compliance-v1`, severidad HIGH/MEDIUM), reconocimiento obligatorio persistido por usuario/versión antes de habilitar la exportación Markdown determinista con cabecera de IA no verificada |
+| HU_DN_11_146 | Implementado | Historial paginado (20/página) con filtros (autor, idioma, estado), eliminación RBAC (autor o Admin) con cascada en BD/disco y auditoría sin contenido (`marketing_query.deleted`), y purga de retención (90 días videos / 365 días consultas) |
+| HU_DN_11_147 | Implementado | Notificación transaccional EP-14 `FEATURE_COMPLETED` al completar la última tarea de una historia (`ChangeStoryTaskStatusUseCase`), idempotente por día (`FEATURE_COMPLETED:{story_id}:{date}`), rollback atómico ante fallo (DN-14-01), enlace profundo `/proyectos/{p}/marketing?story={id}` y comando `CMD-PRJ-MARKETING` en paleta |

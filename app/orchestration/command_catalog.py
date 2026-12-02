@@ -255,6 +255,23 @@ SYSTEM_COMMANDS: tuple[CommandTemplate, ...] = (
         ),
         route_template="/proyectos/{projectId}/devops",
     ),
+    CommandTemplate(
+        "CMD-PRJ-MARKETING",
+        "Marketing",
+        "PAGE",
+        "PROJECT",
+        _ALL,
+        (
+            "marketing",
+            "campaña",
+            "campañas",
+            "lanzamiento",
+            "asesor",
+            "anuncio",
+            "copy",
+        ),
+        route_template="/proyectos/{projectId}/marketing",
+    ),
 )
 
 

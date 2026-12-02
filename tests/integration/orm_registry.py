@@ -12,6 +12,9 @@ def register_all_sqlalchemy_models() -> None:
     from app.modules.documentation.infrastructure import models as _documentation  # noqa: F401
     from app.modules.fixes.infrastructure import models as _fixes  # noqa: F401
     from app.modules.kanban.infrastructure import models as _kanban  # noqa: F401
+    from app.modules.marketing_advisor.infrastructure import (  # noqa: F401
+        models as _marketing_advisor,
+    )
     from app.modules.notifications.infrastructure import models as _notifications  # noqa: F401
     from app.modules.projects.infrastructure import models as _projects  # noqa: F401
     from app.modules.sprints.infrastructure import models as _sprints  # noqa: F401

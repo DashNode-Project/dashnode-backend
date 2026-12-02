@@ -247,3 +247,24 @@ class SqlAlchemyDomainNotificationBridge:
             context={"entry": entry_title},
         )
         self._service.notify(event=event, recipients=[author_id], actor_id=actor_id)
+
+    def notify_feature_completed_in_tx(
+        self,
+        *,
+        project_id: str,
+        story_id: str,
+        story_title: str,
+        project_name: str,
+        actor_id: str,
+        completed_date: str,
+    ) -> None:
+        recipients = self._recipients.project_manager_ids(project_id, exclude=actor_id)
+        event = NotificationEvent(
+            type=NotificationEventType.FEATURE_COMPLETED,
+            event_key=f"FEATURE_COMPLETED:{story_id}:{completed_date}",
+            project_id=project_id,
+            entity_id=story_id,
+            actor_id=actor_id,
+            context={"story": story_title, "project": project_name},
+        )
+        self._service.notify(event=event, recipients=recipients, actor_id=actor_id)
