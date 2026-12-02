@@ -1466,3 +1466,15 @@ Mensajes literales en `app/modules/documentation/domain/messages.py`. Migracione
 |---|---|---|
 | HU_DN_09_128 | Implementado | Cuatro etapas, estados derivados al leer, distintivo Simulado, cooldown manual 300 s |
 
+---
+
+## EP-17 — Diseño a historias de usuario (DIS: HU_DN_10_134 … HU_DN_10_139)
+
+| ID | Estado | Notas |
+|---|---|---|
+| HU_DN_10_134 | Implementado | Carga múltiple 1–8 PNG/JPG/WEBP (5 MB c/u, 30 MB total, ≤ 40 MP), firma binaria + Pillow, EXIF eliminado, anti-polyglot, miniaturas, almacenamiento privado + URLs firmadas HMAC |
+| HU_DN_10_135 | Implementado | Análisis visual asíncrono (`BackgroundTasks` acotado), esquema `dis-analysis-v1`, reintento único, `NOT_A_UI`, DIS-10 reuso por SHA-256, DIS-11 detección de inyección visual, cuotas atómicas y registro fail-closed en `ai_interactions`; validación humana por Admin/Gerente |
+| HU_DN_10_136 | Implementado | Generación textual `dis-draft-v1` desde análisis validado + contexto mínimo, trazabilidad `source_ref` / `inferido` / `NO_TRAZABLE`, Fibonacci (1,2,3,5,8,13), sin IDs del modelo (DIS-05), renderizador Markdown determinista (DIS-04), cuota propia |
+| HU_DN_10_137 | Implementado | Edición con bloqueo optimista (`version`, 409 `VERSION_CONFLICT`), `original_content` inmutable, `story_draft_history`, criterios nuevos marcados `manual`, confirmación/descarte con RBAC y clonación de borradores confirmados |
+| HU_DN_10_138 | Implementado | Sugerencia de épica/sprint (excluyendo sprints `CLOSED`) y detección de duplicados por proyecto vía `pg_trgm` (≥ 0,6 alerta; ≥ 0,9 bloquea hasta override explícito) sin modificar el backlog |
+| HU_DN_10_139 | Implementado | Importación por lote (Admin/Gerente, PA-DIS-04) transaccional por historia, idempotente (`UNIQUE draft_id`), reutilizando casos de uso de backlog, numeración concurrente segura `HU_DN_{épica}_{secuencia}` y exportación Markdown de solo lectura |

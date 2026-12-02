@@ -100,12 +100,13 @@ _CLAIM_PATTERN = re.compile(
 def preprocess_image(data: bytes) -> bytes:
     """Preprocess image: strip EXIF and ensure valid dimensions."""
     try:
-        from PIL import Image  # type: ignore[import-not-found]
+        from PIL import Image
 
-        img = Image.open(io.BytesIO(data))
-        img.verify()
+        probe = Image.open(io.BytesIO(data))
+        probe.verify()
         # Re-open after verify() to process
-        img = Image.open(io.BytesIO(data))
+        img: Image.Image = Image.open(io.BytesIO(data))
+        fmt = img.format if img.format in ("PNG", "WEBP") else "JPEG"
         max_side = 1568
         w, h = img.size
         if max(w, h) > max_side:
@@ -118,7 +119,6 @@ def preprocess_image(data: bytes) -> bytes:
             img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
         output = io.BytesIO()
-        fmt = img.format if img.format in ("PNG", "WEBP") else "JPEG"
         if fmt == "JPEG":
             img = img.convert("RGB")
             img.save(output, format="JPEG", quality=85)

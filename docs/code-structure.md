@@ -301,3 +301,32 @@ app/orchestration/notification_adapters.py (destinatarios + puente transaccional
 migrations/versions/026_ep14_notifications.py
 tests/unit/test_notification_service.py, tests/api/test_notifications_api.py
 ```
+
+## EP-17 — Diseño a historias de usuario (DIS)
+
+```
+app/modules/design_intake/
+  api/schemas.py                       # DTOs Pydantic de entrada/salida (sin ORM - BR-1)
+  domain/design_analysis.py            # Entidades de carga/análisis, estados y compute_reuse_key (DIS-10)
+  domain/story_draft.py                # Entidades de borrador, historial, importación y reglas RBAC
+  domain/schemas.py                    # Esquemas dis-analysis-v1, dis-draft-v1 y renderizador Markdown determinista (DIS-04)
+  domain/rules.py                      # Validación binaria/Pillow/EXIF/polyglot/40MP, DIS-11 inyección visual, Fibonacci III.4
+  domain/messages.py                   # Literales exactos en español (HU_DN_10_134..139)
+  ports/design_vision_provider.py, draft_text_provider.py, design_storage.py, draft_repository.py, backlog_gateway.py
+  application/upload_design.py         # UploadDesignUseCase, ListDesignUploadsUseCase, GetDesignImageContentUseCase, PurgeExpiredUploadsUseCase
+  application/analyze_design.py        # AnalyzeDesignUseCase, GetDesignAnalysisUseCase, ValidateDesignAnalysisUseCase
+  application/generate_drafts.py       # GenerateStoryDraftsUseCase, ListStoryDraftsUseCase
+  application/review_draft.py          # EditDraftUseCase, ConfirmDraftUseCase, DiscardDraftUseCase, CloneDraftVersionUseCase, GetDraftHistoryUseCase
+  application/suggest_placement.py     # SuggestPlacementUseCase (épica, sprint, duplicados)
+  application/import_drafts.py         # ImportDraftsUseCase, ExportDraftMarkdownUseCase
+  infrastructure/models.py             # design_uploads, design_images, design_analyses, story_drafts, story_draft_history, draft_imports
+  infrastructure/repositories.py       # SqlAlchemyDesignIntakeRepository
+  adapters/local_design_storage.py     # LocalDesignStorage + HmacDesignSignedUrlGenerator
+  adapters/gemini_design_vision.py     # GeminiDesignVisionProvider (Interactions API + cooldown)
+  adapters/gemini_draft_text.py        # GeminiDraftTextProvider (Interactions API)
+app/orchestration/design_intake_adapters.py  # Puentes BR-4: Projects, Quotas, InteractionRegistry, BacklogGateway (pg_trgm)
+app/orchestration/design_intake_routes.py    # 17 endpoints REST bajo /api/v1/projects/{project_id}/design-intake
+migrations/versions/029_ep17_design_intake.py
+scripts/qa_console_ep17_runner.py
+tests/design_intake/test_domain_and_properties.py, test_api_e2e_and_security.py
+```

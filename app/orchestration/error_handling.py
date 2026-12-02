@@ -31,8 +31,12 @@ _STATUS_BY_KIND: dict[ErrorKind, int] = {
     ErrorKind.FORBIDDEN: status.HTTP_403_FORBIDDEN,
     ErrorKind.NOT_FOUND: status.HTTP_404_NOT_FOUND,
     ErrorKind.CONFLICT: status.HTTP_409_CONFLICT,
+    ErrorKind.PAYLOAD_TOO_LARGE: status.HTTP_413_CONTENT_TOO_LARGE,
+    ErrorKind.UNSUPPORTED_MEDIA_TYPE: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    ErrorKind.UNPROCESSABLE: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ErrorKind.RATE_LIMITED: status.HTTP_429_TOO_MANY_REQUESTS,
     ErrorKind.UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
+    ErrorKind.TIMEOUT: status.HTTP_504_GATEWAY_TIMEOUT,
 }
 
 # Error codes after which the browser cookie is useless and must be removed.

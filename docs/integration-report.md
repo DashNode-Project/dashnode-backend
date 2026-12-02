@@ -479,3 +479,27 @@ El catálogo visible lo decide el servidor (`CMD-01`). El cliente indexa una vez
 | `POST` | `/api/v1/projects/{projectId}/devops/pipeline/runs` | Admin/Gerente miembro | 201 nueva ejecución; 429 `COOLDOWN_ACTIVE`; 403 desarrollador |
 
 Frontend: `/proyectos/:id/devops`, distintivo **Simulado**, polling 5 s mientras haya etapa `EN_EJECUCION`.
+
+## EP-17 — Diseño a historias de usuario (DIS — contrato API)
+
+| Método | Ruta | Auth / Rol | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/v1/projects/{p}/design-intake/uploads` | Miembro activo | 201 carga (1–8 imágenes, EXIF fuera, URLs firmadas); 413/415/422 |
+| `GET` | `/api/v1/projects/{p}/design-intake/uploads` | Miembro activo | Lista de cargas y último análisis |
+| `GET` | `/api/v1/projects/{p}/design-intake/images/{img}/content` | Miembro + firma HMAC | Binario imagen privada (`Cache-Control: no-store`) |
+| `POST` | `/api/v1/projects/{p}/design-intake/uploads/{u}/analyses` | Miembro activo | 202 `PENDING` (`BackgroundTasks`) o 200 `reused: true` (DIS-10); 429 cuota |
+| `GET` | `/api/v1/projects/{p}/design-intake/analyses/{a}` | Miembro activo | Estado (`PENDING`/`PROCESSING`/`DONE`/`FAILED`), pantallas, flujos, observaciones |
+| `POST` | `/api/v1/projects/{p}/design-intake/analyses/{a}/validate` | Admin o Gerente | 200 `VALIDATED`; 403 desarrollador |
+| `POST` | `/api/v1/projects/{p}/design-intake/analyses/{a}/reject` | Admin o Gerente | 200 `REJECTED`; 403 desarrollador |
+| `POST` | `/api/v1/projects/{p}/design-intake/analyses/{a}/drafts` | Miembro activo | 202/generación textual `dis-draft-v1`; 409 si análisis no validado |
+| `GET` | `/api/v1/projects/{p}/design-intake/analyses/{a}/drafts` | Miembro activo | `items[]`, `trace_coverage_percent`, contadores |
+| `PATCH` | `/api/v1/projects/{p}/design-intake/drafts/{d}` | Autor / Admin / Gerente | 200 versión +1; 409 `VERSION_CONFLICT` o `DRAFT_IMPORTED` |
+| `POST` | `/api/v1/projects/{p}/design-intake/drafts/{d}/confirm` | Autor / Admin / Gerente | 200 `CONFIRMED`; 409 `DUPLICATE_UNRESOLVED` si ≥ 0,9 sin override |
+| `POST` | `/api/v1/projects/{p}/design-intake/drafts/{d}/discard` | Autor / Admin / Gerente | 200 `DISCARDED` (conservado para auditoría) |
+| `POST` | `/api/v1/projects/{p}/design-intake/drafts/{d}/clone` | Autor / Admin / Gerente | 201 nueva versión editable de borrador confirmado |
+| `GET` | `/api/v1/projects/{p}/design-intake/drafts/{d}/history` | Miembro activo | Historial de cambios del borrador |
+| `GET` | `/api/v1/projects/{p}/design-intake/drafts/{d}/placement` | Miembro activo | Épica/sprint sugeridos y duplicados `pg_trgm` del proyecto |
+| `POST` | `/api/v1/projects/{p}/design-intake/drafts/import` | Admin o Gerente (`Idempotency-Key`) | 200 `{ imported[], failed[], message }` (parcial + idempotente) |
+| `GET` | `/api/v1/projects/{p}/design-intake/drafts/{d}/markdown` | Miembro activo | `text/markdown` descargable con plantilla determinista del proyecto |
+
+Frontend: `/proyectos/:projectId/diseno-historias` enlazado desde la barra de pestañas del proyecto, desde Backlog (`ProjectBacklogTab`) y desde Conocimiento (`ProjectKnowledgeTab`).

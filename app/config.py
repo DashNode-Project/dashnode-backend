@@ -118,6 +118,18 @@ class Settings(BaseSettings):
         description="Key used for HMAC signing of evidence download URLs",
     )
 
+    # --- EP-17 Design Intake (DIS: Mockup to User Stories) -----------------------
+    DESIGN_STORAGE_DIR: str = "uploads/design_intake"
+    DESIGN_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    DESIGN_DAILY_LIMIT_USER: int = Field(default=10, ge=0, le=10_000)
+    DESIGN_DAILY_LIMIT_PROJECT: int = Field(default=50, ge=0, le=50_000)
+    DESIGN_GENERATION_DAILY_LIMIT_USER: int = Field(default=20, ge=0, le=10_000)
+    DESIGN_MAX_DRAFTS: int = Field(default=12, ge=1, le=50)
+    DESIGN_DUPLICATE_THRESHOLD: float = Field(default=0.6, ge=0.1, le=0.99)
+    DESIGN_DUPLICATE_BLOCK: float = Field(default=0.9, ge=0.5, le=1.0)
+    DESIGN_MAX_CONCURRENT_ANALYSES: int = Field(default=3, ge=1, le=20)
+    DESIGN_SIGNED_URL_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
+
     @model_validator(mode="after")
     def _validate_security_profile(self) -> Self:
         if "*" in self.cors_origins_list:
