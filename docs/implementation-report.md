@@ -578,3 +578,18 @@ Validación local:
 - **EP-16:** Migración `027_ep15_16_cmd_devops.py`, simulador `app/modules/devops/`, `GET/POST .../devops/pipeline/latest|runs`, estados derivados al leer, distintivo Simulado en UI.
 - **Pruebas:** `test_commands_api.py`, `test_devops_api.py`, `test_devops_pipeline_simulator.py`, `test_devops_use_cases.py`; suite local `594+` passed (integración PostgreSQL opcional).
 - **Cobertura:** ~79.84% combinada (stmt+branch); suite 595+ passed; integración PostgreSQL se omite si el servidor no está disponible.
+
+### Implementación EP-17 — Diseño a historias de usuario (DIS, HU_DN_10_134 … HU_DN_10_139)
+- **Rama:** `feature/ep-17-design-intake-dis` (partiendo desde `feature/ep-15-16-cmd-devops`).
+- **Migración:** `029_ep17_design_intake.py` — extensión `pg_trgm`, índice GIN `ix_user_stories_title_trgm`, tablas `design_uploads`, `design_images`, `design_analyses`, `story_drafts`, `story_draft_history`, `draft_imports`, y configuración inicial en `system_configs` (`design_daily_limit_user=10`, `design_daily_limit_project=50`, `design_generation_daily_limit_user=20`, `design_max_drafts=12`, `design_duplicate_threshold=0.6`, `design_duplicate_block=0.9`).
+- **Arquitectura hexagonal:** Módulo aislado `app/modules/design_intake/` (incluido en `BR-4` de `pyproject.toml`), con puentes de orquestación en `app/orchestration/design_intake_adapters.py` y rutas en `app/orchestration/design_intake_routes.py`.
+- **Seguridad y Guardrails:** Validación por firma binaria + decodificación Pillow + eliminación total de EXIF + protección anti-polyglot + bomba de píxeles (> 40 MP) + URLs firmadas HMAC + detección de inyección visual (DIS-11) + registro fail-closed en `ai_interactions`/`ai_interaction_steps` + reutilización por SHA-256 (DIS-10) + purga de retención a 30 días (PA-DIS-05).
+- **Importación y Backlog:** Reutilización transaccional por historia de `CreateEpicUseCase`, `CreateUserStoryUseCase`, `AssignStoryPointsUseCase` y `CreateStoryTaskUseCase`, idempotencia `UNIQUE (draft_id)` en `draft_imports` y asignación concurrente segura de `HU_DN_{épica}_{secuencia}`.
+- **Pruebas:** `tests/design_intake/test_domain_and_properties.py` (Hypothesis propiedades del renderizador, seguridad de archivos, golden set de 20 mockups con cobertura ≥ 90% y trazabilidad ≥ 85%), `tests/design_intake/test_api_e2e_and_security.py` (E2E completo, cuotas, reintentos, IDOR, concurrencia, purga) y `scripts/qa_console_ep17_runner.py` (QA live HTTP contra Uvicorn al 100%).
+- **Quality Gates Backend (EP-17):**
+  - `pytest tests/design_intake/ -vv`: **23 passed** (100% PASS).
+  - `pytest --cov=app --cov-fail-under=79.8 -q`: **675 passed, 12 skipped**, cobertura total **80.89%**.
+  - `ruff check .` y `ruff format --check .`: **0 errores**.
+  - `mypy .`: **0 errores** en 415 archivos fuente.
+  - `lint-imports`: **3 contratos arquitectónicos cumplidos** (BR-1, BR-2, BR-4 incluyendo `app.modules.design_intake`).
+  - `alembic upgrade head --sql` y `python scripts/scan_secrets.py --all`: **0 errores / 0 secretos**.

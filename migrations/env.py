@@ -25,6 +25,14 @@ from app.modules.availability.infrastructure.models import (  # noqa: F401
     UserAvailabilityModel,
 )
 from app.modules.backlog.infrastructure.models import StoryTaskModel  # noqa: F401
+from app.modules.design_intake.infrastructure.models import (  # noqa: F401
+    DesignAnalysisModel,
+    DesignImageModel,
+    DesignUploadModel,
+    DraftImportModel,
+    StoryDraftHistoryModel,
+    StoryDraftModel,
+)
 from app.modules.devops.infrastructure.models import (  # noqa: F401
     ProjectDevOpsProfileModel,
     ProjectDevOpsRevisionModel,

@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.infrastructure.database import Base
@@ -25,6 +25,14 @@ class EpicModel(Base):
 
 class UserStoryModel(Base):
     __tablename__ = "user_stories"
+    __table_args__ = (
+        Index(
+            "ix_user_stories_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     epic_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
