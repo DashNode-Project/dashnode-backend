@@ -195,3 +195,138 @@ tests/unit/test_ai_use_cases.py
 tests/api/test_ai_api.py
 ```
 
+
+
+## EP-11 — Issues y evidencias (HU_DN_07_97 … HU_DN_07_101)
+
+```
+app/modules/fixes/
+  domain/          entities (Issue, Evidence, IssueSeverity, IssueType, IssueStatus, EvidenceType), messages (literales), ports (IssueRepository, EvidenceRepository, EvidenceFileStorage, SignedUrlGenerator, ProjectLookupPort, UserDisplayLookupPort, IssueNotificationPort)
+  application/     dtos (CreateIssueCommand, IssueDTO, IssueDetailDTO, EvidenceDTO, AIAnalysisSummaryDTO, IssueListResponse, IssueOperationResponse, EvidenceOperationResponse), file_validation (inspección binaria, stripping EXIF, polyglots, duración video), use_cases (CreateIssueUseCase, ListIssuesUseCase, GetIssueDetailUseCase, AttachEvidenceUseCase, DownloadEvidenceUseCase)
+  infrastructure/  models (FixModel, EvidenceModel), repositories (SqlAlchemyFixRepository, SqlAlchemyEvidenceRepository, LocalEvidenceFileStorage, HmacSignedUrlGenerator)
+app/orchestration/issue_routes.py
+  POST /projects/{project_id}/issues                               (HU_DN_07_97: Creación con Idempotency-Key y notificación)
+  GET  /projects/{project_id}/issues                               (HU_DN_07_99, HU_DN_07_101: Listado, orden por defecto, paginación cursor y filtros)
+  GET  /projects/{project_id}/issues/{issue_id}                    (HU_DN_07_100: Detalle de issue, resumen IA y evidencias firmadas)
+  POST /projects/{project_id}/issues/{issue_id}/evidences          (HU_DN_07_98: Subida de archivo, validaciones de peso/formato y hash SHA-256)
+  GET  /projects/{project_id}/issues/{issue_id}/evidences/{id}/content (HU_DN_07_100: Descarga con firma HMAC SHA-256 y vencimiento de 5 min)
+migrations/versions/
+  020_ep11_issues_and_evidences.py
+  021_ep11_issue_task_outbox.py                                    (Columnas task_id, resolved_by, version en fixes; status_before_correction, version en story_tasks; tabla outbox_events)
+app/shared/infrastructure/outbox.py                                (OutboxEventModel y SqlAlchemyOutboxStore para eventos transaccionales de issues y tareas)
+tests/unit/test_fixes_domain.py                                    (13 pruebas unitarias: validaciones de dominio, stripping EXIF, polyglots, video duration, HMAC, nota de resolución y restauración)
+tests/api/test_issues_api.py                                       (5 tests integrales para HU_DN_07_97 a HU_DN_07_101)
+tests/api/test_issues_lifecycle_api.py                             (4 tests integrales para HU_DN_07_102 a HU_DN_07_105: roles, 409, rollback atómico y vínculo con tareas)
+scripts/qa_console_ep11_runner.py                                  (Script de QA automatizado para validaciones locales exhaustivas HU_DN_07_97 a HU_DN_07_101)
+scripts/qa_console_ep11_part2_runner.py                            (Script de QA HTTP en vivo contra uvicorn para HU_DN_07_102 a HU_DN_07_105)
+```
+
+## EP-12 — Análisis de IA por imagen y video (HU_DN_07_106 … HU_DN_07_113)
+
+```
+app/modules/fixes/
+  domain/          entities (AiAnalysis, AiAnalysisStatus, AiValidationStatus), messages (AI_CONFIRMATION_REQUIRED, AI_ANALYSIS_DELETED, AI_UNVERIFIED_LABEL, AI_VALIDATE_SUCCESS, AI_REJECT_SUCCESS, AI_HUMAN_VALIDATION_NOTICE, etc.), ports (AiAnalysisRepository, AiQuotaLookup, VisionAnalysisProvider, AuditLogRecorder)
+  application/     ai_use_cases (RequestAiAnalysisUseCase, GetAiAnalysisStatusUseCase, ListAiAnalysesUseCase, DeleteAiAnalysisUseCase, ValidateAiAnalysisUseCase, RejectAiAnalysisUseCase), vision_pipeline (DefaultVisionAnalysisProvider, DefaultPromptRenderer, GeminiVisionClient, estructuración 3 bloques <= 150 palabras, redacción de datos sensibles)
+  infrastructure/  models (AiAnalysisModel con índices compuestos y claves foráneas), repositories (SqlAlchemyAiAnalysisRepository con exclusión de eliminados lógicos)
+app/modules/ai/
+  infrastructure/  gemini_transcribe_client (GeminiTranscriptionClient con smart mode, custom_vocabulary), hybrid_transcription_service (HybridTranscriptionService con Whisper, Gemini REST fallback y cooldown)
+app/orchestration/issue_routes.py
+  POST   /projects/{project_id}/issues/{issue_id}/ai-analyses                 (HU_DN_07_106: Solicitar análisis visual, checkbox de privacidad, hash reuse)
+  GET    /projects/{project_id}/issues/{issue_id}/ai-analyses/{id}            (HU_DN_07_107, HU_DN_07_110, HU_DN_07_113: Detalle estructurado 3 bloques, distintivo rojo y errores)
+  GET    /projects/{project_id}/issues/{issue_id}/ai-analyses                 (HU_DN_07_108: Historial de análisis guardados, autor, fecha y resumen)
+  DELETE /projects/{project_id}/issues/{issue_id}/ai-analyses/{id}            (HU_DN_07_109: Eliminación lógica, RBAC y auditoría en audit_logs)
+  POST   /projects/{project_id}/issues/{issue_id}/ai-analyses/{id}/validate   (HU_DN_07_111: Validar propuesta de IA por Admin/Gerente)
+  POST   /projects/{project_id}/issues/{issue_id}/ai-analyses/{id}/reject     (HU_DN_07_112: Rechazar propuesta de IA por Admin/Gerente)
+app/orchestration/ai_routes.py
+  POST   /ai/voice-transcribe                                                 (Transcripción híbrida resiliente Whisper/Gemini con filtro de silencio)
+migrations/versions/
+  022_ep12_ai_analyses.py                                                     (Tabla ai_analyses con índices ix_ai_analyses_issue_created, ix_ai_analyses_evidence, ix_ai_analyses_reuse_key)
+  023_ep12_ai_usage_len.py                                                    (Ampliación de longitud de columna service en ai_daily_usage)
+tests/unit/test_ai_analysis_domain.py                                         (14 tests: dominio, entidades, conteo <= 150 palabras, sanitización, transiciones de validación/rechazo y contrato DA-08)
+tests/unit/test_hybrid_transcription.py                                      (8 tests: fallback whisper->gemini, smart mode, cooldown, silencio)
+tests/api/test_ai_analysis_api.py                                             (8 tests integrales de API: checkbox, encolado, reuso, listado, eliminación, validación y rechazo)
+scripts/qa_console_ep12_runner.py                                             (QA interactivo live HTTP verificando los 8 HUs de EP-12, contrato DA-08 y la transcripción resiliente)
+```
+
+## EP-13 — Métricas de IA, registro e interacciones (HU_DN_08_118+ v1)
+
+```
+app/modules/ai_metrics/
+  domain/          messages (textos IAM), deferrals v1 en comentarios de modelos
+  application/     interaction_registry (fail-closed PENDING→SUCCESS/ERROR), ai_metrics_service (resumen, por usuario, listado, detalle, valoración), period (UTC)
+  infrastructure/  models (ai_interactions, ai_interaction_steps, ai_ratings, ai_registry_access_log)
+app/orchestration/ai_metrics_routes.py
+  GET  /ai/metrics/summary, /ai/metrics/by-user, /ai/metrics/interactions
+  GET  /ai/interactions/{id}
+  PUT  /ai/interactions/{id}/rating
+app/modules/ai/application/
+  assistant/intent_parser.py + intent_models.py (METRICS_* sin Gemini para cifras)
+  assistant/orchestrator.py (ruta determinística → AiMetricsService)
+  use_cases.py (registro ASSISTANT_TEXT / ASSISTANT_VOICE)
+app/modules/fixes/application/ai_use_cases.py (ISSUE_ANALYSIS + interaction_id en ai_analyses)
+migrations/versions/024_ep13_ai_interactions.py
+tests/unit/test_ai_metrics_service.py, tests/unit/test_assistant_metrics_intent_parser.py, tests/api/test_ai_metrics_api.py
+```
+
+**Fuera de alcance v1 (documentado):** `ai_metrics_daily`, jobs Celery/cron, exportación del registro, trigger PG de inmutabilidad (upsert en repositorio).
+
+## EP-15 — Paleta de comandos (CMD)
+
+```
+app/orchestration/command_catalog.py   # catálogo cmd-v1.0.0 estático
+app/orchestration/command_routes.py  # GET /api/v1/commands (filtrado por rol y membresía)
+tests/api/test_commands_api.py, tests/unit/test_command_catalog*.py
+```
+
+## EP-16 — DevOps pipeline simulado (DVO)
+
+```
+app/modules/devops/
+  domain/entities.py, messages.py, ports.py
+  application/pipeline_simulator.py, use_cases.py, dtos.py
+  infrastructure/models.py, repositories.py
+app/orchestration/devops_routes.py   # latest + disparo manual
+migrations/versions/027_ep15_16_cmd_devops.py
+tests/api/test_devops_api.py, tests/unit/test_devops_*.py, tests/application/test_devops_use_cases.py
+```
+
+## EP-14 — Notificaciones
+
+```
+app/modules/notifications/
+  application/catalog.py, notification_service.py
+  infrastructure/models.py
+app/orchestration/notification_routes.py
+app/orchestration/notification_adapters.py (destinatarios + puente transaccional)
+migrations/versions/026_ep14_notifications.py
+tests/unit/test_notification_service.py, tests/api/test_notifications_api.py
+```
+
+## EP-17 — Diseño a historias de usuario (DIS)
+
+```
+app/modules/design_intake/
+  api/schemas.py                       # DTOs Pydantic de entrada/salida (sin ORM - BR-1)
+  domain/design_analysis.py            # Entidades de carga/análisis, estados y compute_reuse_key (DIS-10)
+  domain/story_draft.py                # Entidades de borrador, historial, importación y reglas RBAC
+  domain/schemas.py                    # Esquemas dis-analysis-v1, dis-draft-v1 y renderizador Markdown determinista (DIS-04)
+  domain/rules.py                      # Validación binaria/Pillow/EXIF/polyglot/40MP, DIS-11 inyección visual, Fibonacci III.4
+  domain/messages.py                   # Literales exactos en español (HU_DN_10_134..139)
+  ports/design_vision_provider.py, draft_text_provider.py, design_storage.py, draft_repository.py, backlog_gateway.py
+  application/upload_design.py         # UploadDesignUseCase, ListDesignUploadsUseCase, GetDesignImageContentUseCase, PurgeExpiredUploadsUseCase
+  application/analyze_design.py        # AnalyzeDesignUseCase, GetDesignAnalysisUseCase, ValidateDesignAnalysisUseCase
+  application/generate_drafts.py       # GenerateStoryDraftsUseCase, ListStoryDraftsUseCase
+  application/review_draft.py          # EditDraftUseCase, ConfirmDraftUseCase, DiscardDraftUseCase, CloneDraftVersionUseCase, GetDraftHistoryUseCase
+  application/suggest_placement.py     # SuggestPlacementUseCase (épica, sprint, duplicados)
+  application/import_drafts.py         # ImportDraftsUseCase, ExportDraftMarkdownUseCase
+  infrastructure/models.py             # design_uploads, design_images, design_analyses, story_drafts, story_draft_history, draft_imports
+  infrastructure/repositories.py       # SqlAlchemyDesignIntakeRepository
+  adapters/local_design_storage.py     # LocalDesignStorage + HmacDesignSignedUrlGenerator
+  adapters/gemini_design_vision.py     # GeminiDesignVisionProvider (Interactions API + cooldown)
+  adapters/gemini_draft_text.py        # GeminiDraftTextProvider (Interactions API)
+app/orchestration/design_intake_adapters.py  # Puentes BR-4: Projects, Quotas, InteractionRegistry, BacklogGateway (pg_trgm)
+app/orchestration/design_intake_routes.py    # 17 endpoints REST bajo /api/v1/projects/{project_id}/design-intake
+migrations/versions/029_ep17_design_intake.py
+scripts/qa_console_ep17_runner.py
+tests/design_intake/test_domain_and_properties.py, test_api_e2e_and_security.py
+```

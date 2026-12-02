@@ -18,6 +18,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+import tests.integration.orm_registry  # noqa: F401 — populate Base.metadata
 from app.config import settings
 from app.main import app
 from app.shared.infrastructure.database import get_db_session
@@ -36,7 +37,17 @@ def _require_server() -> str:
     url = settings.TEST_POSTGRES_URL
     if not url:
         pytest.skip("TEST_POSTGRES_URL is not configured")
-    assert url is not None
+    try:
+        probe = create_engine(url, pool_pre_ping=True)
+    except Exception as exc:
+        pytest.skip(f"PostgreSQL driver unavailable: {exc}")
+    try:
+        with probe.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        pytest.skip(f"PostgreSQL not reachable: {exc}")
+    finally:
+        probe.dispose()
     return url
 
 

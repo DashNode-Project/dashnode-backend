@@ -16,8 +16,12 @@ class ErrorKind(StrEnum):
     FORBIDDEN = "forbidden"
     NOT_FOUND = "not_found"
     CONFLICT = "conflict"
+    PAYLOAD_TOO_LARGE = "payload_too_large"
+    UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
+    UNPROCESSABLE = "unprocessable"
     RATE_LIMITED = "rate_limited"
     UNAVAILABLE = "unavailable"
+    TIMEOUT = "timeout"
 
 
 class AppError(Exception):
