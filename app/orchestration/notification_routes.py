@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.auth.infrastructure.models import UserModel
 from app.modules.availability.infrastructure.models import MeetingModel
-from app.modules.backlog.infrastructure.models import StoryTaskModel
+from app.modules.backlog.infrastructure.models import StoryTaskModel, UserStoryModel
 from app.modules.documentation.infrastructure.models import DocumentationEntryModel
 from app.modules.fixes.infrastructure.models import FixModel
 from app.modules.notifications.application.catalog import (
@@ -382,6 +382,18 @@ def _entity_access(
                 .where(
                     SprintModel.id == model.entity_id,
                     SprintModel.project_id == model.project_id,
+                )
+            )
+            or 0
+        ) > 0
+    elif model.entity_type == "user_story":
+        entity_exists = (
+            db.scalar(
+                select(func.count())
+                .select_from(UserStoryModel)
+                .where(
+                    UserStoryModel.id == model.entity_id,
+                    UserStoryModel.project_id == model.project_id,
                 )
             )
             or 0

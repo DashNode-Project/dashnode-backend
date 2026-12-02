@@ -29,6 +29,7 @@ from app.orchestration.documentation_routes import router as documentation_route
 from app.orchestration.error_handling import register_error_handlers
 from app.orchestration.issue_routes import router as issue_router
 from app.orchestration.kanban_routes import router as kanban_router
+from app.orchestration.marketing_routes import router as marketing_router
 from app.orchestration.middleware import OriginCheckMiddleware, SecurityHeadersMiddleware
 from app.orchestration.notification_routes import router as notifications_router
 from app.orchestration.profile_routes import router as profile_router
@@ -99,6 +100,7 @@ app.include_router(system_knowledge_router, prefix="/api/v1")
 app.include_router(commands_router, prefix="/api/v1")
 app.include_router(devops_router, prefix="/api/v1")
 app.include_router(design_intake_router, prefix="/api/v1")
+app.include_router(marketing_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["public"])

@@ -413,6 +413,7 @@ def change_task_status(
         id_gen=_id_gen,
         clock=_clock,
         uow=SqlAlchemyUnitOfWork(db),
+        feature_completed_notifier=SqlAlchemyDomainNotificationBridge(db),
     )
     return use_case.execute(project_id, task_id, cmd, current_user)
 

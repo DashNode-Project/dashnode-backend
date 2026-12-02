@@ -11,7 +11,11 @@ from app.modules.backlog.application.dtos import (
     MyTaskItemDTO,
     MyTasksResponse,
 )
-from app.modules.backlog.application.ports import MyTaskItemsQueryPort, ProjectLookupPort
+from app.modules.backlog.application.ports import (
+    FeatureCompletedNotifierPort,
+    MyTaskItemsQueryPort,
+    ProjectLookupPort,
+)
 from app.modules.backlog.application.use_cases import _require_project
 from app.modules.backlog.domain import messages
 from app.modules.backlog.domain.entities import (
@@ -99,12 +103,15 @@ class ChangeStoryTaskStatusUseCase:
         id_gen: IdGenerator,
         clock: Clock,
         uow: UnitOfWork,
+        *,
+        feature_completed_notifier: FeatureCompletedNotifierPort | None = None,
     ) -> None:
         self._backlog = backlog
         self._projects = projects
         self._id_gen = id_gen
         self._clock = clock
         self._uow = uow
+        self._feature_completed_notifier = feature_completed_notifier
 
     def execute(
         self, project_id: str, task_id: str, cmd: ChangeTaskStatusCommand, actor: CurrentUser
@@ -134,6 +141,17 @@ class ChangeStoryTaskStatusUseCase:
             raise AccessDeniedError()
         now = self._clock.now()
         previous = task.status.value
+        story_tasks = self._backlog.list_tasks_by_story(task.user_story_id)
+        was_story_done = bool(story_tasks) and all(
+            item.status == StoryTaskStatus.DONE for item in story_tasks
+        )
+        will_be_story_done = (
+            target == StoryTaskStatus.DONE
+            and bool(story_tasks)
+            and all(
+                item.id == task.id or item.status == StoryTaskStatus.DONE for item in story_tasks
+            )
+        )
         task.status = target
         task.updated_at = now
         with self._uow:
@@ -146,6 +164,21 @@ class ChangeStoryTaskStatusUseCase:
                 when=now,
             )
             self._backlog.update_story_task(task)
+            if (
+                will_be_story_done
+                and not was_story_done
+                and self._feature_completed_notifier is not None
+            ):
+                story = self._backlog.get_user_story(task.user_story_id)
+                if story is not None:
+                    self._feature_completed_notifier.notify_feature_completed_in_tx(
+                        project_id=project_id,
+                        story_id=story.id,
+                        story_title=story.title,
+                        project_name=project.name,
+                        actor_id=actor.id,
+                        completed_date=now.date().isoformat(),
+                    )
             self._uow.commit()
         return ChangeTaskStatusResponse(message=messages.TASK_STATUS_UPDATED, status=target.value)
 

@@ -330,3 +330,32 @@ migrations/versions/029_ep17_design_intake.py
 scripts/qa_console_ep17_runner.py
 tests/design_intake/test_domain_and_properties.py, test_api_e2e_and_security.py
 ```
+
+## EP-18 — Asesor de marketing para campañas (MKT)
+
+```
+app/modules/marketing_advisor/
+  api/schemas.py                       # DTOs Pydantic puros (sin ORM - BR-1)
+  domain/entities.py                   # Entidades de consulta, adjunto, snapshot, análisis, sugerencia y reconocimiento
+  domain/messages.py                   # Mensajes literales exactos (HU_DN_11_140..147)
+  domain/rules.py                      # Validación imagen/video/EXIF/polyglot/60s, redacción PII (MKT-11), anti-SSRF (MKT-01), MKT-10, validador bilingüe mkt-compliance-v1
+  domain/schemas.py                    # Esquemas mkt-asset-v1, mkt-suggestion-v1 y renderizador Markdown bilingüe determinista
+  ports/storage.py, providers.py       # Puertos de almacenamiento, firma HMAC, visión, sugerencia, referencias, backlog, cuotas, métricas y auditoría
+  application/create_query.py          # CreateMarketingQueryUseCase, GetMarketingQueryUseCase, ListMarketingHistoryUseCase, DeleteMarketingQueryUseCase, GetMarketingAssetContentUseCase, PurgeExpiredMarketingDataUseCase
+  application/confirm_context.py       # ListCompletedFeaturesUseCase, PreviewContextSnapshotUseCase, ConfirmContextSnapshotUseCase
+  application/analyze_assets.py        # AnalyzeMarketingAssetsUseCase (reuso por SHA-256 MKT-13)
+  application/generate_suggestion.py   # GenerateMarketingSuggestionUseCase (bilingüe + referencias + cumplimiento + EP-13 fail-closed)
+  application/compliance_export.py     # AcknowledgeComplianceUseCase, ExportMarketingMarkdownUseCase
+  infrastructure/models.py             # marketing_queries, marketing_assets, marketing_context_snapshots, marketing_asset_analyses, marketing_suggestions, marketing_compliance_acknowledgements
+  infrastructure/repositories.py       # SqlAlchemyMarketingRepository
+  adapters/local_storage.py            # LocalMarketingStorage + HmacMarketingSignedUrlGenerator
+  adapters/gemini_marketing.py         # GeminiMarketingAssetAnalyzer + GeminiMarketingSuggestionProvider (Interactions API)
+  adapters/reference_search.py         # SafeMarketReferenceSearchAdapter (anti-SSRF, HTTPS público, sin descarga de medios)
+app/orchestration/marketing_adapters.py # Puentes BR-4: acceso a proyecto, historias terminadas, cuotas, InteractionRegistry (MARKETING_QUERY) y AuditLogModel
+app/orchestration/marketing_routes.py   # 12 endpoints REST bajo /api/v1/projects/{project_id}/marketing
+app/orchestration/command_catalog.py    # CMD-PRJ-MARKETING (/proyectos/{projectId}/marketing)
+app/modules/notifications/              # Evento FEATURE_COMPLETED + ruta /proyectos/{p}/marketing?story={id}
+app/modules/backlog/application/task_flow.py # Disparo transaccional FEATURE_COMPLETED al completar última tarea (HU_DN_11_147)
+migrations/versions/030_ep18_marketing_advisor.py # 6 tablas, trigger PG inmutabilidad de snapshots y claves system_configs
+tests/marketing_advisor/test_domain_compliance_and_properties.py, test_api_e2e_security_and_notifications.py
+```

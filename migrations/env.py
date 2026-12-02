@@ -40,6 +40,14 @@ from app.modules.devops.infrastructure.models import (  # noqa: F401
 from app.modules.documentation.infrastructure.models import DocumentationEntryModel  # noqa: F401
 from app.modules.fixes.infrastructure.models import AiAnalysisModel, EvidenceModel, FixModel  # noqa: F401
 from app.modules.kanban.infrastructure.models import KanbanColumnSettingsModel  # noqa: F401
+from app.modules.marketing_advisor.infrastructure.models import (  # noqa: F401
+    MarketingAssetAnalysisModel,
+    MarketingAssetModel,
+    MarketingComplianceAckModel,
+    MarketingContextSnapshotModel,
+    MarketingQueryModel,
+    MarketingSuggestionModel,
+)
 from app.modules.notifications.infrastructure.models import (  # noqa: F401
     NotificationModel,
 )

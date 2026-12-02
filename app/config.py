@@ -130,6 +130,14 @@ class Settings(BaseSettings):
     DESIGN_MAX_CONCURRENT_ANALYSES: int = Field(default=3, ge=1, le=20)
     DESIGN_SIGNED_URL_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
 
+    # --- EP-18 Marketing Advisor (MKT) -------------------------------------------
+    MARKETING_STORAGE_DIR: str = "uploads/marketing_advisor"
+    MARKETING_VIDEO_RETENTION_DAYS: int = Field(default=90, ge=1, le=365)
+    MARKETING_QUERY_RETENTION_DAYS: int = Field(default=365, ge=1, le=1095)
+    MARKETING_ANALYSIS_DAILY_LIMIT_USER: int = Field(default=15, ge=0, le=10_000)
+    MARKETING_SUGGESTION_DAILY_LIMIT_USER: int = Field(default=10, ge=0, le=10_000)
+    MARKETING_SIGNED_URL_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
+
     @model_validator(mode="after")
     def _validate_security_profile(self) -> Self:
         if "*" in self.cors_origins_list:

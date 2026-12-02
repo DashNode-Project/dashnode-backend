@@ -46,6 +46,9 @@ from app.modules.ai.infrastructure import models as _ai_models  # noqa: E402, F4
 from app.modules.ai_metrics.infrastructure import models as _ai_metrics_models  # noqa: E402, F401
 from app.modules.design_intake.infrastructure import models as _design_models  # noqa: E402, F401
 from app.modules.devops.infrastructure import models as _devops_models  # noqa: E402, F401
+from app.modules.marketing_advisor.infrastructure import (  # noqa: E402, F401
+    models as _marketing_models,
+)
 from app.shared.infrastructure.database import Base, get_db_session  # noqa: E402
 
 

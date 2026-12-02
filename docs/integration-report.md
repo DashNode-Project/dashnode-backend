@@ -503,3 +503,23 @@ Frontend: `/proyectos/:id/devops`, distintivo **Simulado**, polling 5 s mientras
 | `GET` | `/api/v1/projects/{p}/design-intake/drafts/{d}/markdown` | Miembro activo | `text/markdown` descargable con plantilla determinista del proyecto |
 
 Frontend: `/proyectos/:projectId/diseno-historias` enlazado desde la barra de pestañas del proyecto, desde Backlog (`ProjectBacklogTab`) y desde Conocimiento (`ProjectKnowledgeTab`).
+
+## EP-18 — Asesor de marketing para campañas (MKT — contrato API)
+
+| Método | Ruta | Auth / Rol | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/v1/projects/{p}/marketing/queries` | Miembro activo | 201 consulta (`1–3` imágenes/videos, brief 20–2000 con PII redactado, checkbox obligatorio); 413/415/422 |
+| `GET` | `/api/v1/projects/{p}/marketing/queries` | Miembro activo | Historial paginado (20/página) filtrable por `author_id`, `language`, `status` |
+| `GET` | `/api/v1/projects/{p}/marketing/queries/{q}` | Miembro activo | Detalle completo de solo lectura (adjuntos firmados, snapshot, análisis, sugerencia, reconocimientos) |
+| `DELETE` | `/api/v1/projects/{p}/marketing/queries/{q}` | Autor o Admin | 200 eliminación en cascada (BD + disco) y registro sin contenido en `audit_logs`; 403 otros roles |
+| `GET` | `/api/v1/projects/{p}/marketing/assets/{a}/content` | Miembro + firma HMAC | Binario privado (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`); 403 firma inválida/expirada |
+| `GET` | `/api/v1/projects/{p}/marketing/completed-features` | Miembro activo | Solo historias terminadas (todas las tareas `DONE`, ≥ 1 tarea) sin tareas/logs |
+| `POST` | `/api/v1/projects/{p}/marketing/queries/{q}/context/preview` | Miembro activo | Vista previa exacta del texto de contexto y conteo de caracteres (≤ 12 000) |
+| `POST` | `/api/v1/projects/{p}/marketing/queries/{q}/context/confirm` | Miembro activo | Congela snapshot inmutable (≤ 10 historias); 409 si ya existe snapshot |
+| `POST` | `/api/v1/projects/{p}/marketing/queries/{q}/analyze-assets` | Miembro activo | Análisis `mkt-asset-v1` (1 fps máx. 30 frames en video), reuso por SHA-256 (MKT-13), cuota 15/día |
+| `POST` | `/api/v1/projects/{p}/marketing/queries/{q}/suggest` | Miembro activo | Sugerencia bilingüe `mkt-suggestion-v1` (canales = 100%, MKT-10), referencias HTTPS opcionales, hallazgos `mkt-compliance-v1`, cuota 10/día |
+| `POST` | `/api/v1/projects/{p}/marketing/queries/{q}/acknowledge` | Miembro activo | Registra reconocimiento obligatorio de cumplimiento (`user_id`, `rules_version`, `had_high_severity`, timestamp) |
+| `GET` | `/api/v1/projects/{p}/marketing/queries/{q}/markdown` | Miembro activo | `text/markdown` determinista con cabecera de IA no verificada; 409 `COMPLIANCE_ACK_REQUIRED` antes de reconocer |
+
+Eventos transversales: `PATCH /api/v1/projects/{p}/tasks/{t}/status` → `DONE` (última tarea de historia) emite `FEATURE_COMPLETED` en `notifications` con `POST /api/v1/notifications/{id}/open` → `/proyectos/{p}/marketing?story={id}`; `GET /api/v1/commands` incluye `CMD-PRJ-MARKETING`.
+Frontend: `/proyectos/:projectId/marketing` (pestaña `Marketing` en `projectWorkspaceTabs.ts`), límite Nginx actualizado a `55m` y `media-src 'self' blob:`.

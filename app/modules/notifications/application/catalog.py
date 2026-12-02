@@ -14,6 +14,7 @@ class NotificationEventType(StrEnum):
     MEETING_CANCELLED = "MEETING_CANCELLED"
     DOC_APPROVED = "DOC_APPROVED"
     DOC_REJECTED = "DOC_REJECTED"
+    FEATURE_COMPLETED = "FEATURE_COMPLETED"
 
 
 ENTITY_BY_TYPE: dict[NotificationEventType, str] = {
@@ -25,6 +26,7 @@ ENTITY_BY_TYPE: dict[NotificationEventType, str] = {
     NotificationEventType.MEETING_CANCELLED: "meeting",
     NotificationEventType.DOC_APPROVED: "documentation_entry",
     NotificationEventType.DOC_REJECTED: "documentation_entry",
+    NotificationEventType.FEATURE_COMPLETED: "user_story",
 }
 
 
@@ -37,6 +39,7 @@ TITLE_BY_TYPE: dict[NotificationEventType, str] = {
     NotificationEventType.MEETING_CANCELLED: "Reunión cancelada",
     NotificationEventType.DOC_APPROVED: "Entrada aprobada",
     NotificationEventType.DOC_REJECTED: "Entrada rechazada",
+    NotificationEventType.FEATURE_COMPLETED: "Funcionalidad terminada",
 }
 
 
@@ -54,6 +57,8 @@ def build_route(event_type: NotificationEventType, project_id: str, entity_id: s
         return f"/proyectos/{project_id}/reuniones?meeting={entity_id}"
     if event_type in (NotificationEventType.DOC_APPROVED, NotificationEventType.DOC_REJECTED):
         return f"/proyectos/{project_id}/conocimiento?entry={entity_id}"
+    if event_type == NotificationEventType.FEATURE_COMPLETED:
+        return f"/proyectos/{project_id}/marketing?story={entity_id}"
     return f"/proyectos/{project_id}"
 
 
